@@ -187,7 +187,7 @@ export default function VoiceInput({ babyNames, onParsed, disabled, eventsSummar
           type="text"
           value={manualInput}
           onChange={(e) => setManualInput(e.target.value)}
-          placeholder='try: "fed 120ml at 2pm"'
+          placeholder='log or ask: "fed 120ml" or "how many feeds today?"'
           disabled={disabled}
           className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-dark-600 bg-dark-800 text-gray-200 placeholder-gray-600 text-lg focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-50"
         />
@@ -196,7 +196,7 @@ export default function VoiceInput({ babyNames, onParsed, disabled, eventsSummar
           disabled={disabled || !manualInput.trim()}
           className="shrink-0 px-4 py-3 rounded-xl bg-dark-700 text-gray-200 font-medium hover:bg-dark-600 disabled:opacity-50 text-lg"
         >
-          log
+          {manualInput.trim().endsWith('?') ? 'ask' : 'log'}
         </button>
       </form>
 
