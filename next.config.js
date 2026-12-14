@@ -10,12 +10,6 @@ const nextConfig = {
       ],
     },
   ],
-  rewrites: async () => [
-    {
-      source: '/__/auth/:path*',
-      destination: `https://${process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'baby-steps-aonelabs.firebaseapp.com'}/__/auth/:path*`,
-    },
-  ],
 };
 
 module.exports = nextConfig;

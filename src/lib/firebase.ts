@@ -31,7 +31,7 @@ import type { Family, FamilyMember, Baby, BabySex, BabyEvent, GrowthRecord } fro
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'dummy',
-  authDomain: typeof window !== 'undefined' ? window.location.hostname : (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'dummy.firebaseapp.com'),
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'dummy.firebaseapp.com',
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'dummy',
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
@@ -68,17 +68,13 @@ function isInAppBrowser(): boolean {
 }
 
 export async function signInWithGoogle() {
-  if (isInAppBrowser()) {
-    return signInWithRedirect(auth, googleProvider);
-  }
-
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (err: any) {
     if (err.code === 'auth/popup-closed-by-user') {
       return;
     }
-    if (err.code === 'auth/popup-blocked') {
+    if (err.code === 'auth/popup-blocked' && !isInAppBrowser()) {
       return signInWithRedirect(auth, googleProvider);
     }
     throw err;
