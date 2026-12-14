@@ -31,7 +31,7 @@ import type { Family, FamilyMember, Baby, BabySex, BabyEvent, GrowthRecord } fro
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'dummy',
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'dummy.firebaseapp.com',
+  authDomain: typeof window !== 'undefined' ? window.location.hostname : (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'dummy.firebaseapp.com'),
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'dummy',
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
@@ -68,8 +68,10 @@ function isInAppBrowser(): boolean {
 }
 
 export async function signInWithGoogle() {
-  // Always try popup first — it works in most browsers including some in-app ones.
-  // signInWithRedirect fails in storage-partitioned in-app browsers (Twitter, Instagram).
+  if (isInAppBrowser()) {
+    return signInWithRedirect(auth, googleProvider);
+  }
+
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (err: any) {
@@ -77,9 +79,6 @@ export async function signInWithGoogle() {
       return;
     }
     if (err.code === 'auth/popup-blocked') {
-      if (isInAppBrowser()) {
-        throw new Error('in-app-browser');
-      }
       return signInWithRedirect(auth, googleProvider);
     }
     throw err;

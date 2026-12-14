@@ -1,24 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { signInWithGoogle } from '@/lib/firebase';
 import { useAuthContext } from '@/components/AuthProvider';
 
-function isInAppBrowser() {
-  if (typeof window === 'undefined') return false;
-  return /fban|fbav|instagram|whatsapp|line|wechat|twitter|threads/i.test(navigator.userAgent);
-}
-
 export default function LoginPage() {
   const { user, loading, family, familyLoading } = useAuthContext();
   const router = useRouter();
-  const [signInError, setSignInError] = useState('');
-  const [inApp, setInApp] = useState(false);
-
-  useEffect(() => {
-    setInApp(isInAppBrowser());
-  }, []);
 
   useEffect(() => {
     if (!loading && user && !familyLoading) {
@@ -51,32 +40,12 @@ export default function LoginPage() {
           <p className="text-gray-500 mt-2">track feeds, poops & diaper changes</p>
         </div>
 
-        {inApp && (
-          <div className="bg-amber-900/30 border border-amber-700/50 rounded-xl p-4 text-left space-y-2">
-            <p className="text-amber-200 text-sm font-medium">open in your browser to sign in</p>
-            <p className="text-amber-300/70 text-xs">
-              google sign-in doesn&apos;t work inside app browsers. tap <strong>⋯</strong> or the share button below, then choose &quot;open in safari&quot; or &quot;open in chrome&quot;.
-            </p>
-          </div>
-        )}
-
-        {signInError && (
-          <div className="bg-red-900/30 border border-red-700/50 rounded-xl p-3 text-red-200 text-sm">
-            {signInError}
-          </div>
-        )}
-
         <button
           onClick={async () => {
-            setSignInError('');
             try {
               await signInWithGoogle();
             } catch (err: any) {
-              if (err.message === 'in-app-browser') {
-                setSignInError('sign-in doesn\'t work in this browser. tap ⋯ or the share button and choose "open in safari" or "open in chrome".');
-              } else {
-                console.error('Sign in error:', err);
-              }
+              console.error('Sign in error:', err);
             }
           }}
           className="w-full py-3 rounded-xl bg-dark-800 text-gray-200 font-medium border border-dark-700 hover:bg-dark-700 transition-colors flex items-center justify-center gap-3 shadow-sm"
