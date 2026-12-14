@@ -68,23 +68,19 @@ function isInAppBrowser(): boolean {
 }
 
 export async function signInWithGoogle() {
-  // In-app browsers (WhatsApp, Instagram etc): only redirect works
-  if (isInAppBrowser()) {
-    return signInWithRedirect(auth, googleProvider);
-  }
-
-  // PWA standalone + regular browsers: popup works best
-  // (redirect in PWA opens system browser and never returns)
+  // Always try popup first — it works in most browsers including some in-app ones.
+  // signInWithRedirect fails in storage-partitioned in-app browsers (Twitter, Instagram).
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (err: any) {
-    // If popup blocked (not just closed), fall back to redirect
-    if (err.code === 'auth/popup-blocked') {
-      return signInWithRedirect(auth, googleProvider);
-    }
-    // Don't alert on user closing the popup
     if (err.code === 'auth/popup-closed-by-user') {
       return;
+    }
+    if (err.code === 'auth/popup-blocked') {
+      if (isInAppBrowser()) {
+        throw new Error('in-app-browser');
+      }
+      return signInWithRedirect(auth, googleProvider);
     }
     throw err;
   }
