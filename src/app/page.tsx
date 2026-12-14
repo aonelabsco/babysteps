@@ -7,26 +7,18 @@ import { useAuthContext } from '@/components/AuthProvider';
 
 const GOOGLE_CLIENT_ID = '84030323173-bb027pkt8720v3019dmklcbt6i7kiclk.apps.googleusercontent.com';
 
+function isInAppBrowser(): boolean {
+  if (typeof window === 'undefined') return false;
+  return /fban|fbav|instagram|whatsapp|line|wechat|twitter/i.test(navigator.userAgent);
+}
+
 declare global {
   interface Window {
     google?: {
       accounts: {
         id: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: { credential: string }) => void;
-            auto_select?: boolean;
-            itp_support?: boolean;
-          }) => void;
-          renderButton: (element: HTMLElement, config: {
-            type?: string;
-            theme?: string;
-            size?: string;
-            text?: string;
-            shape?: string;
-            width?: number;
-            logo_alignment?: string;
-          }) => void;
+          initialize: (config: Record<string, unknown>) => void;
+          renderButton: (element: HTMLElement, config: Record<string, unknown>) => void;
         };
       };
     };
@@ -39,6 +31,20 @@ export default function LoginPage() {
   const buttonRef = useRef<HTMLDivElement>(null);
   const [gisLoaded, setGisLoaded] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+
+  // Check for credential cookie from GIS redirect flow (in-app browsers)
+  useEffect(() => {
+    const match = document.cookie.match(/(?:^|;\s*)__gis_credential=([^;]+)/);
+    if (match) {
+      const credential = decodeURIComponent(match[1]);
+      document.cookie = '__gis_credential=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; secure; samesite=lax';
+      setSigningIn(true);
+      signInWithGoogleCredential(credential).catch((err) => {
+        console.error('GIS redirect sign-in error:', err);
+        setSigningIn(false);
+      });
+    }
+  }, []);
 
   useEffect(() => {
     if (!loading && user && !familyLoading) {
@@ -61,16 +67,28 @@ export default function LoginPage() {
   useEffect(() => {
     if (loading || user) return;
 
+    const inApp = isInAppBrowser();
+
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.onload = () => {
       if (!window.google || !buttonRef.current) return;
-      window.google.accounts.id.initialize({
+
+      const config: Record<string, unknown> = {
         client_id: GOOGLE_CLIENT_ID,
-        callback: handleGisResponse,
         itp_support: true,
-      });
+      };
+
+      if (inApp) {
+        config.ux_mode = 'redirect';
+        config.login_uri = window.location.origin + '/api/auth/google-callback';
+      } else {
+        config.ux_mode = 'popup';
+        config.callback = handleGisResponse;
+      }
+
+      window.google.accounts.id.initialize(config);
       window.google.accounts.id.renderButton(buttonRef.current, {
         type: 'standard',
         theme: 'filled_black',
@@ -115,10 +133,8 @@ export default function LoginPage() {
           <div className="text-gray-400 py-3">Signing in...</div>
         ) : (
           <>
-            {/* Google Identity Services button — works in all browsers including in-app */}
             <div ref={buttonRef} className="flex justify-center min-h-[44px]" />
 
-            {/* Fallback button if GIS script doesn't load */}
             {!gisLoaded && (
               <button
                 onClick={async () => {
