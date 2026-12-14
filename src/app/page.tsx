@@ -5,10 +5,20 @@ import { useRouter } from 'next/navigation';
 import { signInWithGoogle } from '@/lib/firebase';
 import { useAuthContext } from '@/components/AuthProvider';
 
+function isInAppBrowser() {
+  if (typeof window === 'undefined') return false;
+  return /fban|fbav|instagram|whatsapp|line|wechat|twitter|threads/i.test(navigator.userAgent);
+}
+
 export default function LoginPage() {
   const { user, loading, family, familyLoading } = useAuthContext();
   const router = useRouter();
   const [signInError, setSignInError] = useState('');
+  const [inApp, setInApp] = useState(false);
+
+  useEffect(() => {
+    setInApp(isInAppBrowser());
+  }, []);
 
   useEffect(() => {
     if (!loading && user && !familyLoading) {
@@ -41,8 +51,17 @@ export default function LoginPage() {
           <p className="text-gray-500 mt-2">track feeds, poops & diaper changes</p>
         </div>
 
+        {inApp && (
+          <div className="bg-amber-900/30 border border-amber-700/50 rounded-xl p-4 text-left space-y-2">
+            <p className="text-amber-200 text-sm font-medium">open in your browser to sign in</p>
+            <p className="text-amber-300/70 text-xs">
+              google sign-in doesn&apos;t work inside app browsers. tap <strong>⋯</strong> or the share button below, then choose &quot;open in safari&quot; or &quot;open in chrome&quot;.
+            </p>
+          </div>
+        )}
+
         {signInError && (
-          <div className="bg-amber-900/30 border border-amber-700/50 rounded-xl p-3 text-amber-200 text-sm">
+          <div className="bg-red-900/30 border border-red-700/50 rounded-xl p-3 text-red-200 text-sm">
             {signInError}
           </div>
         )}
