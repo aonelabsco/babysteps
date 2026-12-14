@@ -3,8 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithCredential,
   signOut as fbSignOut,
   indexedDBLocalPersistence,
   setPersistence,
@@ -67,6 +66,13 @@ function isInAppBrowser(): boolean {
   return /fban|fbav|instagram|whatsapp|line|wechat|twitter/i.test(navigator.userAgent);
 }
 
+// Primary sign-in: use Google Identity Services credential token
+export async function signInWithGoogleCredential(idToken: string) {
+  const credential = GoogleAuthProvider.credential(idToken);
+  return signInWithCredential(auth, credential);
+}
+
+// Fallback for when GIS script fails to load
 export async function signInWithGoogle() {
   try {
     return await signInWithPopup(auth, googleProvider);
@@ -74,19 +80,7 @@ export async function signInWithGoogle() {
     if (err.code === 'auth/popup-closed-by-user') {
       return;
     }
-    if (err.code === 'auth/popup-blocked' && !isInAppBrowser()) {
-      return signInWithRedirect(auth, googleProvider);
-    }
     throw err;
-  }
-}
-
-// Call on app init to handle redirect results (for in-app browser flow)
-export async function handleRedirectResult() {
-  try {
-    await getRedirectResult(auth);
-  } catch {
-    // Ignore redirect errors
   }
 }
 

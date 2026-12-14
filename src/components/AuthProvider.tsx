@@ -7,7 +7,6 @@ import {
   getUserFamily,
   getFamily,
   subscribeToFamily,
-  handleRedirectResult,
 } from '@/lib/firebase';
 import type { Family } from '@/lib/types';
 
@@ -35,11 +34,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const [family, setFamily] = useState<Family | null>(null);
   const [familyLoading, setFamilyLoading] = useState(true);
-
-  // Handle redirect result from signInWithRedirect (mobile browsers)
-  useEffect(() => {
-    handleRedirectResult();
-  }, []);
 
   const loadFamily = async () => {
     if (!user) {
